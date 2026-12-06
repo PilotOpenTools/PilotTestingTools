@@ -205,7 +205,7 @@ namespace PilotUITesting.Client
             ThrowStartupFailure(failure);
             Wait.Until(() => (failure = StartupFailure(true)) != null || IsConnected, timeout, "клиент подключён к серверу (tabHostView: ConnectionState:Online)");
             ThrowStartupFailure(failure);
-            Wait.Until(() => !State.IsLoadingTabs, timeout, "вкладки клиента загружены (tabHostView: IsLoadingTabs:False)");
+            Wait.Until(() => TryReadState()?.IsLoadingTabs == false, timeout, "вкладки клиента загружены (tabHostView: IsLoadingTabs:False)");
             WaitDiagnostics.Provider = DescribeForDiagnostics;
             string user = State.UserCaption;
             if (!string.IsNullOrEmpty(_config.ClientUser) && !string.Equals(user, _config.ClientUser, StringComparison.Ordinal))
