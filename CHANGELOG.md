@@ -4,6 +4,8 @@
 
 ## [Не выпущено]
 
+## [0.5.0] - 2026-12-10
+
 ### Добавлено
 
 - `PilotUiTestBase.ClientAccount`: тесты класса под другим пользователем клиента (учётка из `accounts`, у учётки - необязательный `clientUser` для сверки подписи профиля). Прежний вход восстанавливается после завершения клиента. Если завершить клиент или восстановить вход не удалось, резервная копия остаётся рядом с файлом настроек.
@@ -94,7 +96,8 @@ PilotUITesting, UI-тесты снаружи клиента:
 - Тестовые сборки загружаются через `Assembly.LoadFrom` в домен клиента: после пересборки тестов клиент нужно перезапустить.
 - Список непроверенного вживую для UI-тестов ведётся в [docs/pilot-ui-testing.md](docs/pilot-ui-testing.md).
 
-[Не выпущено]: https://github.com/PilotOpenTools/PilotTestingTools/compare/v0.4.0...HEAD
+[Не выпущено]: https://github.com/PilotOpenTools/PilotTestingTools/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/PilotOpenTools/PilotTestingTools/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/PilotOpenTools/PilotTestingTools/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/PilotOpenTools/PilotTestingTools/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/PilotOpenTools/PilotTestingTools/releases/tag/v0.2.0
