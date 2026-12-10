@@ -55,6 +55,15 @@ namespace PilotUITesting.Data
         /// <summary>Корень базы Pilot.</summary>
         public static readonly Guid RootId = new Guid("00000001-0001-0001-0001-000000000001");
 
+        public PilotServerClient()
+        {
+        }
+
+        internal PilotServerClient(IServerApi serverApi)
+        {
+            _serverApi = serverApi;
+        }
+
         public static PilotServerClient Connect(string serverUrlWithDatabase, string login, string password, int licenseType = 100)
         {
             PilotServerClient client = new PilotServerClient();

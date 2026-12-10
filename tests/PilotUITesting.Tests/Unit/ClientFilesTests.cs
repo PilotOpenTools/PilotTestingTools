@@ -4,6 +4,7 @@ using System.Text;
 using System.Xml;
 using NUnit.Framework;
 using PilotTestingTools.Shared;
+using PilotUITesting.Client;
 
 namespace PilotUITesting.Tests.Unit
 {
@@ -167,6 +168,60 @@ namespace PilotUITesting.Tests.Unit
 
             Assert.That(() => ClientLoginFile.Apply(doc, "s", "u", "p", "test"),
                 Throws.TypeOf<InvalidDataException>().With.Message.Contains("NeedSavePassword"));
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void Login_backup_survives_a_running_client_and_restores_the_original_bytes_after_exit(bool settingsExistAfterExit)
+        {
+            string settingsPath = Path.Combine(_dir, "Application Settings.xml");
+            string backupPath = settingsPath + ".pilot-ui-tests.bak";
+            byte[] original = Encoding.UTF8.GetBytes(Settings);
+            File.WriteAllBytes(settingsPath, original);
+            PilotClientLogin.Backup(settingsPath);
+            File.WriteAllText(settingsPath, "вход тестовой учётки");
+
+            Assert.That(() => PilotClientLogin.RestoreBackup(settingsPath, () => true),
+                Throws.InvalidOperationException.With.Message.Contains(backupPath));
+            Assert.That(File.ReadAllText(settingsPath), Is.EqualTo("вход тестовой учётки"));
+            Assert.That(File.ReadAllBytes(backupPath), Is.EqualTo(original));
+            Assert.That(() => PilotClientLogin.RequireNoPendingRestore(settingsPath),
+                Throws.InvalidOperationException.With.Message.Contains(backupPath));
+            Assert.That(() => PilotClientLogin.Backup(settingsPath), Throws.TypeOf<IOException>());
+
+            if (settingsExistAfterExit)
+            {
+                File.WriteAllText(settingsPath, "настройки, записанные клиентом при выходе");
+            }
+            else
+            {
+                File.Delete(settingsPath);
+            }
+            PilotClientLogin.RestoreBackup(settingsPath, () => false);
+
+            Assert.That(File.ReadAllBytes(settingsPath), Is.EqualTo(original));
+            Assert.That(File.Exists(backupPath), Is.False);
+            Assert.That(() => PilotClientLogin.RequireNoPendingRestore(settingsPath), Throws.Nothing);
+        }
+
+        [Test]
+        public void Login_backup_is_retained_when_settings_file_cannot_be_replaced()
+        {
+            string settingsPath = Path.Combine(_dir, "Application Settings.xml");
+            string backupPath = settingsPath + ".pilot-ui-tests.bak";
+            File.WriteAllText(settingsPath, "прежний вход");
+            PilotClientLogin.Backup(settingsPath);
+            File.WriteAllText(settingsPath, "вход тестовой учётки");
+
+            using (File.Open(settingsPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            {
+                Assert.That(() => PilotClientLogin.RestoreBackup(settingsPath, () => false), Throws.TypeOf<IOException>());
+            }
+
+            Assert.That(File.ReadAllText(backupPath), Is.EqualTo("прежний вход"));
+            Assert.That(File.ReadAllText(settingsPath), Is.EqualTo("вход тестовой учётки"));
+            PilotClientLogin.RestoreBackup(settingsPath, () => false);
+            Assert.That(File.ReadAllText(settingsPath), Is.EqualTo("прежний вход"));
         }
 
         [TestCase(@"C:\Program Files\ASCON\Pilot-BIM")]

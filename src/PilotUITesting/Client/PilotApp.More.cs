@@ -65,20 +65,26 @@ namespace PilotUITesting.Client
         public int ProcessId => Process.Id;
 
         /// <summary>Состояние клиента (читается при каждом обращении).</summary>
-        public ClientState State
+        public ClientState State => TryReadState() ?? throw new InvalidOperationException("В главном окне нет tabHostView.");
+
+        /// <summary>
+        /// Состояние клиента; null - в главном окне сейчас нет tabHostView. Так бывает мгновение, пока клиент перестраивает окно
+        /// (переход к объекту из вкладки модуля), поэтому ожидания опрашивают этот метод, а не <see cref="State"/>.
+        /// </summary>
+        private ClientState TryReadState()
         {
-            get
+            Window main = MainWindowStrict();
+            AutomationElement host = UiQuery.Read(() => main.FindFirstChild(cf => cf.ByAutomationId(PilotIds.MainWindow.TabHost)), Wait.DefaultTimeout, "tabHostView");
+            if (host == null)
             {
-                Window main = MainWindowStrict();
-                AutomationElement host = UiQuery.Read(() => main.FindFirstChild(cf => cf.ByAutomationId(PilotIds.MainWindow.TabHost)), Wait.DefaultTimeout, "tabHostView")
-                    ?? throw new InvalidOperationException("В главном окне нет tabHostView.");
-                AutomationElement profile = UiQuery.Read(() => main.FindFirstChild(cf => cf.ByAutomationId(PilotIds.MainWindow.UserProfile)), Wait.DefaultTimeout, "профиль");
-                string help = UiQuery.Read(() => host.Properties.HelpText.ValueOrDefault ?? "", Wait.DefaultTimeout, "HelpText tabHostView");
-                string status = UiQuery.Read(() => host.Properties.ItemStatus.ValueOrDefault ?? "", Wait.DefaultTimeout, "ItemStatus tabHostView");
-                string command = UiQuery.Read(() => host.Properties.ItemType.ValueOrDefault ?? "", Wait.DefaultTimeout, "ItemType tabHostView");
-                string user = profile == null ? null : UiQuery.Read(() => profile.Properties.ItemStatus.ValueOrDefault ?? "", Wait.DefaultTimeout, "ItemStatus профиля");
-                return new ClientState(PilotStatus.Connection(help), PilotStatus.IsLoadingTabs(status), user, command);
+                return null;
             }
+            AutomationElement profile = UiQuery.Read(() => main.FindFirstChild(cf => cf.ByAutomationId(PilotIds.MainWindow.UserProfile)), Wait.DefaultTimeout, "профиль");
+            string help = UiQuery.Read(() => host.Properties.HelpText.ValueOrDefault ?? "", Wait.DefaultTimeout, "HelpText tabHostView");
+            string status = UiQuery.Read(() => host.Properties.ItemStatus.ValueOrDefault ?? "", Wait.DefaultTimeout, "ItemStatus tabHostView");
+            string command = UiQuery.Read(() => host.Properties.ItemType.ValueOrDefault ?? "", Wait.DefaultTimeout, "ItemType tabHostView");
+            string user = profile == null ? null : UiQuery.Read(() => profile.Properties.ItemStatus.ValueOrDefault ?? "", Wait.DefaultTimeout, "ItemStatus профиля");
+            return new ClientState(PilotStatus.Connection(help), PilotStatus.IsLoadingTabs(status), user, command);
         }
 
         /// <summary>
@@ -161,8 +167,8 @@ namespace PilotUITesting.Client
             string expected = "mniShowDocumentCommand:" + objectId.ToString("D");
             PilotLog.Action("переход к объекту: " + uri);
             RunClientCommand(uri, limit);
-            Wait.Strict(() => State.LastCommand.StartsWith(expected, StringComparison.OrdinalIgnoreCase), limit,
-                "клиент принял команду перехода к объекту " + objectId, () => "последняя команда: " + State.LastCommand);
+            Wait.Strict(() => TryReadState()?.LastCommand.StartsWith(expected, StringComparison.OrdinalIgnoreCase) == true, limit,
+                "клиент принял команду перехода к объекту " + objectId, () => "последняя команда: " + (TryReadState()?.LastCommand ?? "(нет tabHostView)"));
         }
 
         /// <summary>Штатно закрыть клиент (exe с аргументом «-quit») и дождаться завершения процесса. Не завершился - исключение (без Kill).</summary>
@@ -174,6 +180,45 @@ namespace PilotUITesting.Client
             if (!Process.WaitForExit((int)limit.TotalMilliseconds))
             {
                 throw new PilotWaitTimeoutException("завершение процесса клиента после «-quit» (открыто модальное окно?)", limit, limit, null, null);
+            }
+        }
+
+        /// <summary>
+        /// Закрыть клиент из конфигурации, если он запущен в текущем сеансе Windows (exe с аргументом «-quit»), и дождаться завершения
+        /// процесса; не запущен - ничего. Не завершился - исключение (без Kill). Нужен перед записью сохранённого входа (<see cref="PilotClientLogin.Save"/>).
+        /// </summary>
+        public static void QuitRunning(PilotUiConfig config, TimeSpan? timeout = null)
+        {
+            if (config == null)
+            {
+                throw new ArgumentNullException(nameof(config));
+            }
+            using (Process running = FindRunning(config))
+            {
+                if (running == null)
+                {
+                    return;
+                }
+                TimeSpan limit = timeout ?? config.ClientStartTimeout;
+                PilotLog.Action("закрытие запущенного клиента: -quit");
+                RunClientCommand(config, "-quit", limit);
+                if (!running.WaitForExit((int)limit.TotalMilliseconds))
+                {
+                    throw new PilotWaitTimeoutException("завершение процесса клиента после «-quit» (открыто модальное окно?)", limit, limit, null, null);
+                }
+            }
+        }
+
+        /// <summary>Запущен ли клиент из конфигурации в текущем сеансе Windows.</summary>
+        public static bool IsRunning(PilotUiConfig config)
+        {
+            if (config == null)
+            {
+                throw new ArgumentNullException(nameof(config));
+            }
+            using (Process running = FindRunning(config))
+            {
+                return running != null;
             }
         }
 
@@ -205,12 +250,17 @@ namespace PilotUITesting.Client
 
         private void RunClientCommand(string argument, TimeSpan timeout)
         {
-            ProcessStartInfo info = new ProcessStartInfo(_config.ResolvedExePath, "\"" + argument + "\"") { UseShellExecute = false };
+            RunClientCommand(_config, argument, timeout);
+        }
+
+        private static void RunClientCommand(PilotUiConfig config, string argument, TimeSpan timeout)
+        {
+            ProcessStartInfo info = new ProcessStartInfo(config.ResolvedExePath, "\"" + argument + "\"") { UseShellExecute = false };
             using (Process second = Process.Start(info))
             {
                 if (second == null)
                 {
-                    throw new InvalidOperationException("Не удалось запустить " + _config.ResolvedExePath + " " + argument);
+                    throw new InvalidOperationException("Не удалось запустить " + config.ResolvedExePath + " " + argument);
                 }
                 if (!second.WaitForExit((int)timeout.TotalMilliseconds))
                 {
