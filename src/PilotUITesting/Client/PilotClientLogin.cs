@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using PilotTestingTools.Shared;
 
 namespace PilotUITesting.Client
@@ -31,6 +32,60 @@ namespace PilotUITesting.Client
                 throw new ArgumentNullException(nameof(config));
             }
             return ClientLoginFile.SettingsPath(config.ProductFolder);
+        }
+
+        internal static void RequireNoPendingRestore(string settingsPath)
+        {
+            if (File.Exists(BackupPath(settingsPath)))
+            {
+                throw new InvalidOperationException(RestoreInstructions(settingsPath));
+            }
+        }
+
+        internal static void Backup(string settingsPath)
+        {
+            CopySettings(settingsPath, BackupPath(settingsPath), replace: false);
+        }
+
+        internal static void RestoreBackup(string settingsPath, Func<bool> isClientRunning)
+        {
+            if (isClientRunning())
+            {
+                throw new InvalidOperationException("Клиент Pilot не закрылся. " + RestoreInstructions(settingsPath));
+            }
+
+            string backupPath = BackupPath(settingsPath);
+            CopySettings(backupPath, settingsPath, replace: true);
+            File.Delete(backupPath);
+        }
+
+        private static string BackupPath(string settingsPath) => settingsPath + ".pilot-ui-tests.bak";
+
+        private static string RestoreInstructions(string settingsPath)
+        {
+            return $"Сохранена резервная копия входа Pilot: «{BackupPath(settingsPath)}». "
+                + $"После закрытия клиента скопируйте её в «{settingsPath}» с заменой и удалите резервную копию.";
+        }
+
+        private static void CopySettings(string source, string destination, bool replace)
+        {
+            string staged = destination + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                File.Copy(source, staged);
+                if (replace && File.Exists(destination))
+                {
+                    File.Replace(staged, destination, null);
+                }
+                else
+                {
+                    File.Move(staged, destination);
+                }
+            }
+            finally
+            {
+                File.Delete(staged);
+            }
         }
     }
 }

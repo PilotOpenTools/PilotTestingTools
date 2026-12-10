@@ -40,7 +40,7 @@ namespace PilotUITesting.NUnit
         private readonly List<(string Description, Action Restore)> _afterTest = new List<(string, Action)>();
         private readonly List<(string Description, Action Restore)> _afterTests = new List<(string, Action)>();
         private string _clientRestartReason;
-        private LocalFileBackup _clientLogin;
+        private string _clientLoginPath;
         private PilotSandbox _testData;
         private PluginLogWatch _pluginLogs;
         private DateTime _testStartedUtc;
@@ -78,6 +78,7 @@ namespace PilotUITesting.NUnit
         public void PilotOneTimeSetUp()
         {
             Config = PilotUiConfig.Load(TestContext.CurrentContext.TestDirectory);
+            PilotClientLogin.RequireNoPendingRestore(PilotClientLogin.SettingsPath(Config));
             PilotLog.Sink = line => TestContext.Progress.WriteLine(line);
             PilotLog.Action("конфигурация: " + Config.Describe());
             foreach (string problem in Config.Validate())
@@ -111,7 +112,7 @@ namespace PilotUITesting.NUnit
                 Try(OnAfterTests, errors);
             }
             RunRestores(_afterTests, errors);
-            if (_clientLogin != null)
+            if (_clientLoginPath != null)
             {
                 // клиент под учёткой класса: закрыть (и не подключённый - запуск мог упасть после старта процесса), чтобы следующий
                 // класс не подключился к нему и клиент при выходе не перезаписал возвращаемый вход
@@ -142,23 +143,19 @@ namespace PilotUITesting.NUnit
             {
                 Try(backup.Restore, errors);
             }
-            if (_clientLogin != null)
-            {
-                LocalFileBackup login = _clientLogin;
-                _clientLogin = null;
-                Try(login.Restore, errors);
-                if (PilotApp.IsRunning(Config))
-                {
-                    // клиент перезаписывает настройки при выходе - возвращённый вход пропадёт
-                    errors.Add(new InvalidOperationException($"Клиент под учёткой «{ClientAccount}» не закрылся: прежний сохранённый вход возвращён, "
-                        + "но при выходе клиент перезапишет его входом учётки. Закройте клиент и проверьте вход: " + PilotClientLogin.SettingsPath(Config)));
-                }
-            }
             if (_testData != null)
             {
                 Try(_testData.Dispose, errors);
             }
             Try(() => App?.Dispose(), errors);
+            if (_clientLoginPath != null)
+            {
+                Try(() =>
+                {
+                    PilotClientLogin.RestoreBackup(_clientLoginPath, () => PilotApp.IsRunning(Config));
+                    _clientLoginPath = null;
+                }, errors);
+            }
             foreach (PilotServerClient account in _accounts.Values)
             {
                 Try(account.Dispose, errors);
@@ -345,7 +342,9 @@ namespace PilotUITesting.NUnit
         {
             PilotAccount account = RequireAccount(accountName);
             PilotApp.QuitRunning(Config);
-            _clientLogin = LocalFileBackup.Take(PilotClientLogin.SettingsPath(Config));
+            string settingsPath = PilotClientLogin.SettingsPath(Config);
+            PilotClientLogin.Backup(settingsPath);
+            _clientLoginPath = settingsPath;
             PilotClientLogin.Save(Config, account.Login, account.Password);
             Config.ClientUser = string.IsNullOrWhiteSpace(account.ClientUser) ? null : account.ClientUser;
             PilotLog.Action($"клиент в тестах класса - под учёткой «{accountName}» ({account.Login})");

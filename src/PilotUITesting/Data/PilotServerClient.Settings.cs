@@ -30,7 +30,8 @@ namespace PilotUITesting.Data
         public void SetCommonSetting(string key, string value, int orgUnitId = WholeDatabase, TimeSpan? timeout = null)
         {
             RequireKey(key);
-            PilotLog.Action($"общая настройка {key} для оргединицы {orgUnitId}: {(value == null ? "убрать" : "«" + value + "»")}");
+            string operation = value == null ? "удаление" : "запись";
+            PilotLog.Action($"общая настройка {key} для оргединицы {orgUnitId}: {operation}");
             ServerApi.ChangeSettings(new DSettingsChange
             {
                 Identity = Guid.NewGuid(),
@@ -39,10 +40,9 @@ namespace PilotUITesting.Data
                 Key = key,
                 Value = value,
             });
-            string actual = null;
-            if (!Wait.TryUntil(() => (actual = GetCommonSetting(key, orgUnitId)) == value, timeout ?? DefaultDataTimeout))
+            if (!Wait.TryUntil(() => GetCommonSetting(key, orgUnitId) == value, timeout ?? DefaultDataTimeout))
             {
-                throw new InvalidOperationException($"Сервер не вернул общую настройку {key} для оргединицы {orgUnitId}: ожидалось {Show(value)}, прочитано {Show(actual)}.");
+                throw new InvalidOperationException($"Сервер не подтвердил изменение общей настройки {key} для оргединицы {orgUnitId}: {operation}.");
             }
         }
 
@@ -52,11 +52,6 @@ namespace PilotUITesting.Data
             {
                 throw new ArgumentException("Нужен ключ настройки", nameof(key));
             }
-        }
-
-        private static string Show(string value)
-        {
-            return value == null ? "«не задана»" : "«" + value + "»";
         }
     }
 }
