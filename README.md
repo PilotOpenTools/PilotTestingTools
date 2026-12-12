@@ -33,7 +33,7 @@
 | Проект | Платформа | Назначение |
 |---|---|---|
 | `src/PilotTestHost.Sdk` | net48 | атрибут `[PilotFact]`, `ITestContext`, `IPilotTestLogger`. Пакет NuGet |
-| `src/PilotTestHost.Plugin` | net48 | плагин-хост `PilotTestHost.ext2`: меню «Run Tests», запуск тестовых сборок, JSON-отчёт, окно-сводка |
+| `src/PilotTestHost.Plugin` | net48 | плагин-хост `PilotTestHost.ext2`: пункт «PilotTestHost: запустить тесты» в меню «PilotOpenTools», запуск тестовых сборок, JSON-отчёт, окно-сводка |
 | `src/PilotTestHost.Cli` | net8.0 | `pilottest`: запускает клиент с тестами из консоли, код выхода показывает число неуспешных тестов |
 | `src/PilotUITesting` | net48 | библиотека UI-тестов: каталог идентификаторов клиента, компоненты, ожидания, песочница, базовый класс NUnit. Пакет NuGet |
 | `tests/PilotUITesting.Tests` | net48 | модульные тесты библиотеки и снимок публичного API |

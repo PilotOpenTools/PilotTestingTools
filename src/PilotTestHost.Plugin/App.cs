@@ -1,5 +1,6 @@
 using Ascon.Pilot.SDK;
 using Ascon.Pilot.SDK.Menu;
+using PilotOpenTools.Menu;
 using PilotTestHost.Plugin.Discovery;
 using PilotTestHost.Plugin.Execution;
 using PilotTestHost.Plugin.Reporting;
@@ -18,8 +19,10 @@ namespace PilotTestHost.Plugin
     [Export(typeof(IMenu<MainViewContext>))]
     public class App : IMenu<MainViewContext>
     {
-        // Имя попадает в WPF FrameworkElement.Name - допустимы только буквы/цифры/подчёркивание (без точек)
-        private const string RunAllItem = "PilotTestHostRunAll";
+        // Имя пункта в общей выпадашке «PilotOpenTools» (OpenTools_<ранг>_<Id>): в нём только буквы, цифры и подчёркивание,
+        // потому что имя попадает в WPF FrameworkElement.Name (точки недопустимы)
+        private const string ItemId = "TestHost";
+        private static readonly string RunAllItem = OpenToolsMenu.ItemName(OpenToolsMenu.RankTestHost, ItemId);
 
         private readonly ServiceBag _services;
 
@@ -56,11 +59,9 @@ namespace PilotTestHost.Plugin
 
         public void Build(IMenuBuilder builder, MainViewContext context)
         {
-            // Индекс не должен превышать текущее число пунктов меню:
-            // жёсткий индекс (раньше было 100) роняет клиент ArgumentOutOfRangeException
-            // в ArrayList.Insert при открытии главного меню.
-            var item = builder.AddItem("PilotTestHost", builder.Count).WithHeader("PilotTestHost");
-            item.WithSubmenu().AddItem(RunAllItem, 0).WithHeader("Run Tests");
+            // Пункт кладётся в общую выпадашку «PilotOpenTools»; индекс вставки считает помощник по рангу и по
+            // текущему числу пунктов (жёсткий индекс вроде 100 роняет клиент ArgumentOutOfRangeException в ArrayList.Insert).
+            OpenToolsMenu.AddItem(builder, OpenToolsMenu.RankTestHost, ItemId, "PilotTestHost: запустить тесты", OpenToolsIcons.TestHost);
         }
 
         public void OnMenuItemClick(string name, MainViewContext context)
