@@ -10,7 +10,7 @@
 
 **PilotUITesting** управляет настоящим клиентом снаружи через UI Automation, как пользователь, и проверяет результат в базе через Server API. Библиотека не ссылается на Pilot SDK и использует только Server API.
 
-Версия 0.5.0, ранняя. Публичный API может измениться до 1.0.
+Версия 0.5.1, ранняя. Публичный API может измениться до 1.0.
 
 ## Зачем
 
@@ -33,7 +33,7 @@
 | Проект | Платформа | Назначение |
 |---|---|---|
 | `src/PilotTestHost.Sdk` | net48 | атрибут `[PilotFact]`, `ITestContext`, `IPilotTestLogger`. Пакет NuGet |
-| `src/PilotTestHost.Plugin` | net48 | плагин-хост `PilotTestHost.ext2`: меню «Run Tests», запуск тестовых сборок, JSON-отчёт, окно-сводка |
+| `src/PilotTestHost.Plugin` | net48 | плагин-хост `PilotTestHost.ext2`: пункт «PilotTestHost: запустить тесты» в меню «PilotOpenTools», запуск тестовых сборок, JSON-отчёт, окно-сводка |
 | `src/PilotTestHost.Cli` | net8.0 | `pilottest`: запускает клиент с тестами из консоли, код выхода показывает число неуспешных тестов |
 | `src/PilotUITesting` | net48 | библиотека UI-тестов: каталог идентификаторов клиента, компоненты, ожидания, песочница, базовый класс NUnit. Пакет NuGet |
 | `tests/PilotUITesting.Tests` | net48 | модульные тесты библиотеки и снимок публичного API |
@@ -84,7 +84,7 @@ UI-тесты проверялись вживую на Pilot-ICE Enterprise. Д�
 Тестовый проект ссылается на `PilotTestHost.Sdk` без копирования сборки в выходную папку: сборку SDK деплоит плагин-хост, обе стороны должны использовать один экземпляр.
 
 ```xml
-<PackageReference Include="PilotTestHost.Sdk" Version="0.5.0" ExcludeAssets="runtime" />
+<PackageReference Include="PilotTestHost.Sdk" Version="0.5.1" ExcludeAssets="runtime" />
 ```
 
 ```csharp

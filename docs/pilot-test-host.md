@@ -7,7 +7,7 @@
 ## Состав
 
 - **PilotTestHost.Sdk** - контракты для тестовых проектов: `[PilotFact]`, `ITestContext`, `IPilotTestLogger`.
-- **PilotTestHost.Plugin** - плагин-хост (`PilotTestHost.ext2`): пункт меню «PilotTestHost -> Run Tests»,
+- **PilotTestHost.Plugin** - плагин-хост (`PilotTestHost.ext2`): пункт «PilotTestHost: запустить тесты» в меню «PilotOpenTools»,
   дискавери тестовых сборок, запуск, JSON-отчёт + окно-сводка.
 
 ## Как это работает
@@ -15,7 +15,7 @@
 1. Плагин-хост деплоится в `%LocalAppData%\ASCON\<клиент>\Development\PilotTestHost\` (Debug-сборка делает это сама).
 2. Тестовые сборки (`*Tests.dll`) кладутся в подпапку `Tests\` рядом с плагином - вместе со своими зависимостями
    (assert-библиотека, сборка тестируемого плагина).
-3. В клиенте: меню **PilotTestHost -> Run Tests**. Результаты - окно-сводка + `%TEMP%\PilotTestHost\results_*.json`.
+3. В клиенте: меню **PilotOpenTools -> PilotTestHost: запустить тесты**. Результаты - окно-сводка + `%TEMP%\PilotTestHost\results_*.json`.
 
 Тестовые dll грузятся через `Assembly.LoadFrom` в домен клиента: после пересборки тестов клиент нужно перезапустить.
 
@@ -51,7 +51,7 @@ Assert-библиотека - любая (исключения с `Assert`/`Xuni
 обе стороны должны использовать один экземпляр SDK-сборки (её деплоит хост). Через пакет NuGet:
 
 ```xml
-<PackageReference Include="PilotTestHost.Sdk" Version="0.5.0" ExcludeAssets="runtime" />
+<PackageReference Include="PilotTestHost.Sdk" Version="0.5.1" ExcludeAssets="runtime" />
 ```
 
 Пакет сам копирует тесты после сборки в Debug в `Tests\` плагина-хоста тех клиентов (Pilot-ICE Enterprise,

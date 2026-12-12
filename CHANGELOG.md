@@ -4,6 +4,12 @@
 
 ## [Не выпущено]
 
+## [0.5.1] - 2026-12-12
+
+### Изменено
+
+- Пункт запуска тестов плагина-хоста перенесён из отдельной кнопки «PilotTestHost» главного меню в общую выпадающую кнопку «PilotOpenTools», в которой собраны все расширения PilotOpenTools. Пункт называется «PilotTestHost: запустить тесты» и получил значок.
+
 ## [0.5.0] - 2026-12-10
 
 ### Добавлено
@@ -96,7 +102,8 @@ PilotUITesting, UI-тесты снаружи клиента:
 - Тестовые сборки загружаются через `Assembly.LoadFrom` в домен клиента: после пересборки тестов клиент нужно перезапустить.
 - Список непроверенного вживую для UI-тестов ведётся в [docs/pilot-ui-testing.md](docs/pilot-ui-testing.md).
 
-[Не выпущено]: https://github.com/PilotOpenTools/PilotTestingTools/compare/v0.5.0...HEAD
+[Не выпущено]: https://github.com/PilotOpenTools/PilotTestingTools/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/PilotOpenTools/PilotTestingTools/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/PilotOpenTools/PilotTestingTools/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/PilotOpenTools/PilotTestingTools/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/PilotOpenTools/PilotTestingTools/compare/v0.2.0...v0.3.0
