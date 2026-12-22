@@ -30,4 +30,25 @@ jobs:
 
       # Контрактные тесты требуют живой клиент Pilot и помечены [Explicit], в CI они пропускаются
       - name: Test
-        run: dotnet test PilotTestingTools.sln -c Release --no-build
+        run: dotnet test PilotTestingTools.sln -c Release --no-build --settings tests/PilotUITesting.Tests/coverage.runsettings --collect:"XPlat Code Coverage" --results-directory TestResults
+
+      - name: Coverage report
+        shell: pwsh
+        run: |
+          $reports = @(Get-ChildItem TestResults -Recurse -Filter coverage.cobertura.xml -File)
+          if (-not $reports) { throw "Покрытие не собрано: нет файлов coverage.cobertura.xml" }
+          dotnet tool install --global dotnet-reportgenerator-globaltool --version 5.6.3
+          if ($LASTEXITCODE) { throw "Не удалось установить ReportGenerator" }
+          reportgenerator "-reports:$($reports.FullName -join ';')" "-targetdir:coverage-report" "-reporttypes:HtmlInline;Cobertura;TextSummary"
+          if ($LASTEXITCODE) { throw "ReportGenerator завершился с кодом $LASTEXITCODE" }
+          $summary = Get-Content coverage-report/Summary.txt -Raw -Encoding UTF8
+          if ([string]::IsNullOrWhiteSpace($summary)) { throw "Пустая сводка покрытия" }
+          $summary
+          $summary | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+
+      - name: Upload coverage report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: coverage-report
+          path: coverage-report
+          if-no-files-found: error
